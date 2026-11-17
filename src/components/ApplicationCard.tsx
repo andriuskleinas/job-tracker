@@ -61,6 +61,8 @@ export type LinkedTask = {
   due_date: string | null;
   done: boolean;
   priority: boolean;
+  created_at?: string;
+  updated_at?: string;
 };
 
 export type ApplicationCardData = {
@@ -82,8 +84,27 @@ export type ApplicationCardData = {
   time_zone: string | null;
   rejection_reason_tags?: string[] | null;
   rejection_note?: string | null;
-  task_applications?: { task: LinkedTask | null }[];
+  /** Bumped by a trigger on every edit — notes, status, star, any field. */
+  updated_at?: string;
+  task_applications?: { created_at?: string; task: LinkedTask | null }[];
 };
+
+/**
+ * The last calendar day anything happened on an application: it was sent, it
+ * was edited (a note, a status change, a star), or a task on it was added,
+ * changed or ticked off. Timestamps are cut to their date so they compare
+ * with the plain `YYYY-MM-DD` application date.
+ */
+function lastActivityDate(app: ApplicationCardData): string {
+  const dates = [app.application_date, app.updated_at];
+  for (const link of app.task_applications ?? []) {
+    dates.push(link.created_at, link.task?.created_at, link.task?.updated_at);
+  }
+  return dates
+    .filter((d): d is string => !!d)
+    .map((d) => d.slice(0, 10))
+    .reduce((latest, d) => (d > latest ? d : latest));
+}
 
 /** Everything the card derives from the raw row, computed once per render. */
 function deriveMeta(app: ApplicationCardData) {
@@ -103,11 +124,13 @@ function deriveMeta(app: ApplicationCardData) {
     overdue: nextDue ? daysAgo(nextDue) > 0 : false,
     isClosed: CLOSED_STATUSES.includes(app.status),
     // The classic silently-dying application: still live, nothing owed on it,
-    // and no movement in a month.
+    // and no movement in a month. "Movement" is any activity on the card, not
+    // the send date — an interview loop a month after applying, kept up with
+    // notes and tasks, is the opposite of stalled.
     stalled:
       ACTIVE_STATUSES.includes(app.status) &&
       openTasks.length === 0 &&
-      daysAgo(app.application_date) >= 30,
+      daysAgo(lastActivityDate(app)) >= 30,
     hasNotes: !!app.notes?.trim(),
   };
 }

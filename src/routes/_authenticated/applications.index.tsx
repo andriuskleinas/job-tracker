@@ -282,7 +282,9 @@ function ApplicationsPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("applications")
-        .select("*, task_applications(task:tasks(id, due_date, done, priority))")
+        .select(
+          "*, task_applications(created_at, task:tasks(id, due_date, done, priority, created_at, updated_at))",
+        )
         .order("application_date", { ascending: false });
       if (error) throw error;
       return data as unknown as ApplicationCardData[];
