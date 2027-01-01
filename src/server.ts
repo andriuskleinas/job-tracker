@@ -87,7 +87,7 @@ export default {
         return await handleCompanyWebsite(request);
       }
 
-      // Daily Supabase keepalive, called by the Vercel cron in vercel.json.
+      // Supabase keepalive, called by the Vercel crons in vite.config.ts.
       if (pathname === "/cron/keepalive") {
         const { handleKeepalive } = await import("./lib/keepalive.server");
         return await handleKeepalive(request);
