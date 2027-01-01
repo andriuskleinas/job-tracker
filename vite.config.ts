@@ -31,10 +31,19 @@ export default defineConfig(async ({ command }): Promise<UserConfig> => {
       nitro({
         preset: "vercel",
         // Crons go in the Build Output config, since Vercel deploys .vercel/output
-        // as-is. The daily keepalive backs up the GitHub Action, which GitHub turns
-        // off after 60 days with no repo activity (src/lib/keepalive.server.ts).
+        // as-is. The keepalive backs up the GitHub Action, which GitHub turns off
+        // after 60 days with no repo activity (src/lib/keepalive.server.ts). Three
+        // daily entries, because Supabase wants a few requests a day and Vercel's
+        // Hobby plan limits each cron to one run a day.
         vercel: {
-          config: { version: 3, crons: [{ path: "/cron/keepalive", schedule: "43 6 * * *" }] },
+          config: {
+            version: 3,
+            crons: [
+              { path: "/cron/keepalive", schedule: "43 6 * * *" },
+              { path: "/cron/keepalive", schedule: "43 14 * * *" },
+              { path: "/cron/keepalive", schedule: "43 22 * * *" },
+            ],
+          },
         },
       }),
     );

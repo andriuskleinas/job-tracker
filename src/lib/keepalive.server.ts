@@ -1,4 +1,4 @@
-// Daily Supabase keepalive, run by a Vercel cron (vercel.json → /cron/keepalive).
+// Supabase keepalive, run three times a day by Vercel crons (vite.config.ts → /cron/keepalive).
 // It backs up the GitHub Action in .github/workflows/supabase-keepalive.yml:
 // GitHub turns off scheduled workflows after 60 days with no repo activity, while
 // Vercel crons keep running however long the code goes untouched. Both call the
